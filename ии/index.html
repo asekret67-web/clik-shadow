@@ -1,0 +1,674 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮Предсказатель</title>
+    <link href="https://cdn.jsdelivr.net/npm/fontsource-roboto@5.0.13/index.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .bot-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+            }
+            to {
+                box-shadow: 0 0 40px rgba(118, 75, 162, 0.8);
+            }
+        }
+
+        .bot-info h1 {
+            color: white;
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+
+        .bot-info p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            align-items: flex-start;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .message.bot .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.user .message-content {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 5px;
+            padding: 0 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 12px 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            width: fit-content;
+            margin-bottom: 15px;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .input-container {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .quick-questions {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .quick-btn {
+            padding: 8px 15px;
+            border: 1px solid rgba(102, 126, 234, 0.5);
+            border-radius: 20px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-btn:hover {
+            background: rgba(102, 126, 234, 0.3);
+            border-color: rgba(102, 126, 234, 0.8);
+            color: white;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 30px 20px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .welcome-message h2 {
+            color: white;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .welcome-message p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .crystal-ball {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: url('https://image.qwenlm.ai/public_source/ffb68ef6-3042-4e6d-9fd2-8258e89f9d99/13a8a3c39-db06-41e5-8c34-f7c245f7ee76.png') center/cover;
+            animation: rotate 10s linear infinite;
+            box-shadow: 0 0 50px rgba(102, 126, 234, 0.5);
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .prediction-types {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .prediction-type {
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.2);
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .prediction-type:hover {
+            background: rgba(102, 126, 234, 0.4);
+            transform: translateY(-3px);
+        }
+
+        .prediction-type-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .prediction-type-title {
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://image.qwenlm.ai/public_source/ffb68ef6-3042-4e6d-9fd2-8258e89f9d99/13a8a3c39-db06-41e5-8c34-f7c245f7ee76.png" alt="Bot Avatar" class="bot-avatar">
+            <div class="bot-info">
+                <h1>🔮Предсказатель</h1>
+                <p>Ты действительно это хочешь узнать?</p>
+                <div class="status">
+                    <div class="status-dot"></div>
+                    <span>онлайн</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="welcome-message" id="welcomeMessage">
+                <div class="crystal-ball"></div>
+                <h2>Добро пожаловать!</h2>
+                <p>Я — ваш предсказатель. Задайте мне любой вопрос о будущем, и я постараюсь дать вам мудрый ответ.</p>
+                
+                <div class="prediction-types">
+                    <div class="prediction-type" onclick="sendQuickQuestion('Что ждёт меня в любви?')">
+                        <div class="prediction-type-icon">💕</div>
+                        <div class="prediction-type-title">Любовь</div>
+                    </div>
+                    <div class="prediction-type" onclick="sendQuickQuestion('Какая меня ждёт карьера?')">
+                        <div class="prediction-type-icon">💼</div>
+                        <div class="prediction-type-title">Карьера</div>
+                    </div>
+                    <div class="prediction-type" onclick="sendQuickQuestion('Что ждёт меня в финансах?')">
+                        <div class="prediction-type-icon">💰</div>
+                        <div class="prediction-type-title">Финансы</div>
+                    </div>
+                    <div class="prediction-type" onclick="sendQuickQuestion('Какое у меня здоровье?')">
+                        <div class="prediction-type-icon">🏥</div>
+                        <div class="prediction-type-title">Здоровье</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <div class="quick-questions">
+            <button class="quick-btn" onclick="sendQuickQuestion('Расскажи про мой день')">📅 Сегодня</button>
+            <button class="quick-btn" onclick="sendQuickQuestion('Что будет завтра?')">🌟 Завтра</button>
+            <button class="quick-btn" onclick="sendQuickQuestion('Какая меня ждёт неделя?')">📆 Неделя</button>
+            <button class="quick-btn" onclick="sendQuickQuestion('Дай совет на сегодня')">💡 Совет</button>
+        </div>
+
+        <div class="input-container">
+            <input type="text" class="input-field" id="messageInput" placeholder="Задайте вопрос о будущем..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        const predictions = {
+            love: [
+                "Звёзды говорят, что в ближайшее время вас ждёт неожиданная встреча, которая может изменить вашу жизнь. Будьте открыты новому!",
+                "Ваше сердце скоро откроется для новых чувств. Доверьтесь своей интуиции в вопросах любви.",
+                "В существующих отношениях наступает период гармонии и понимания. Уделите время близкому человеку.",
+                "Венера благоприятствует вам. Возможны приятные сюрпризы от партнёра или новое романтическое знакомство.",
+                "Прошлое может напомнить о себе, но звёзды советуют смотреть вперёд. Ваше счастье ещё впереди!",
+                "Луна в вашем знаке любви указывает на глубокие эмоциональные переживания. Готовьтесь к важным разговорам.",
+                "Кто-то из вашего прошлого может вернуться в вашу жизнь. Будьте готовы к этому событию.",
+                "Романтическое путешествие или неожиданная поездка могут принести судьбоносную встречу.",
+                "Ваша привлекательность сейчас на пике. Используйте это время для укрепления отношений.",
+                "Звёзды предсказывают период страсти и ярких эмоций в личной жизни.",
+                "Возможна встреча с человеком, который разделит ваши жизненные ценности и мечты.",
+                "Старые обиды могут всплыть на поверхность. Прощение принесёт освобождение.",
+                "Время для признаний и важных разговоров о будущем отношений.",
+                "Ваша аура любви притягивает нужных людей. Оставайтесь собой.",
+                "Семейные узы укрепятся. Возможны важные события в жизни близких.",
+                "Одиночество скоро закончится. Вселенная готовит вам приятный сюрприз.",
+                "Доверие в отношениях выйдет на новый уровень. Будьте искренни.",
+                "Романтический вечер или особое событие ожидает вас в ближайшее время.",
+                "Ваше сердце подскажет правильный путь в вопросах любви. Слушайте его.",
+                "Период сомнений в отношениях скоро закончится. Ясность придёт неожиданно.",
+                "Новое знакомство может перерасти в серьёзные отношения. Не упускайте шанс.",
+                "Старые чувства могут возродиться с новой силой. Будьте внимательны.",
+                "Ваша способность любить и принимать любовь сейчас особенно высока.",
+                "Звёзды благоприятствуют браку или важному шагу в отношениях.",
+                "Эмоциональная связь с партнёром станет глубже и значимее."
+            ],
+            career: [
+                "В профессиональной сфере вас ждёт важный поворотный момент. Будьте готовы к новым возможностям!",
+                "Ваши усилия скоро будут оценены по достоинству. Возможно повышение или интересное предложение.",
+                "Пришло время проявить инициативу. Смелые решения приведут к успеху в карьере.",
+                "Звёзды советуют расширить профессиональные горизонты. Обучение или новые навыки принесут плоды.",
+                "Финансовая стабильность укрепится благодаря вашим прошлым усилиям. Продолжайте в том же духе!",
+                "Новый проект или задача могут открыть перед вами неожиданные перспективы.",
+                "Коллеги или начальство обратят внимание на ваши таланты. Будьте готовы к признанию.",
+                "Возможна сфера деятельности или изменение профессионального направления.",
+                "Ваша репутация в профессиональном кругу значительно улучшится.",
+                "Время для важных переговоров и заключения выгодных соглашений.",
+                "Творческий подход к работе принесёт неожиданные результаты.",
+                "Ментор или наставник может появиться в вашей жизни и помочь в развитии.",
+                "Конкуренция усилится, но ваши навыки позволят вам выделиться.",
+                "Удалённая работа или гибкий график могут стать реальностью.",
+                "Ваш профессиональный авторитет вырастет в глазах окружающих.",
+                "Новые контакты и связи откроют двери к интересным возможностям.",
+                "Время завершить старые проекты и начать что-то совершенно новое.",
+                "Ваша экспертиза в определённой области будет особенно востребована.",
+                "Возможны командировки или работа с международными партнёрами.",
+                "Баланс между работой и личной жизнью станет более гармоничным.",
+                "Инновационные идеи найдут поддержку и реализацию.",
+                "Ваш карьерный путь станет более ясным и определённым.",
+                "Признание заслуг может прийти в неожиданной форме.",
+                "Время для инвестиций в своё профессиональное развитие.",
+                "Лидерские качества проявятся особенно ярко в ближайший период."
+            ],
+            finance: [
+                "Благоприятный период для финансовых решений. Интуиция подскажет правильный путь.",
+                "Неожиданный источник дохода может появиться в ближайшее время. Будьте внимательны к возможностям.",
+                "Звёзды советуют быть осторожнее с крупными тратами. Лучше отложить важные покупки.",
+                "Ваши инвестиции начнут приносить плоды. Терпение будет вознаграждено.",
+                "Финансовая удача на вашей стороне, но не стоит рисковать без необходимости.",
+                "Период финансовой стабилизации и роста благосостояния.",
+                "Возможны приятные финансовые сюрпризы или возврат долгов.",
+                "Время для пересмотра бюджета и финансового планирования.",
+                "Новые источники пассивного дохода могут появиться unexpectedly.",
+                "Финансовые риски стоит минимизировать в ближайший период.",
+                "Ваши сбережения начнут расти благодаря мудрым решениям.",
+                "Возможны крупные покупки или инвестиции в недвижимость.",
+                "Финансовая поддержка от близких или партнёров возможна.",
+                "Время погасить старые долги и начать с чистого листа.",
+                "Доходы могут превысить ожидания. Будьте готовы к этому.",
+                "Финансовая грамотность станет вашим ключом к успеху.",
+                "Инвестиции в образование или навыки окупятся сторицей.",
+                "Период экономии закончится, начнётся время процветания.",
+                "Финансовые цели станут более ясными и достижимыми.",
+                "Возможны бонусы, премии или другие финансовые поощрения.",
+                "Время для создания финансового резерва на будущее.",
+                "Финансовые партнёрства могут принести значительную выгоду.",
+                "Ваши финансовые инстинкты сейчас особенно остры.",
+                "Период финансовых испытаний подойдёт к концу.",
+                "Благосостояние будет расти постепенно, но уверенно."
+            ],
+            health: [
+                "Энергетический подъём ожидает вас в ближайшее время. Отличное время для начала здорового образа жизни!",
+                "Звёзды советуют уделить внимание отдыху. Ваше тело просит заботы и восстановления.",
+                "Благоприятный период для медицинских обследований. Профилактика сейчас особенно важна.",
+                "Ваша жизненная сила на высоте. Используйте эту энергию для достижения целей!",
+                "Обратите внимание на баланс работы и отдыха. Здоровье требует гармонии.",
+                "Физическая активность принесёт особую пользу в этот период.",
+                "Психологическое равновесие восстановится после периода напряжённости.",
+                "Время заняться своим питанием и пищевыми привычками.",
+                "Энергетические практики или медитация принесут значительную пользу.",
+                "Ваш иммунитет укрепится благодаря правильному образу жизни.",
+                "Возможны положительные изменения в состоянии здоровья.",
+                "Время обратиться к специалистам для профилактического осмотра.",
+                "Стресс уменьшится, наступит период спокойствия и гармонии.",
+                "Сон и отдых станут более качественными и восстанавливающими.",
+                "Физические упражнения найдут своё место в вашей жизни.",
+                "Эмоциональное здоровье требует внимания и заботы.",
+                "Период восстановления после болезни или усталости.",
+                "Ваше тело благодарно отзовётся на заботу и внимание.",
+                "Здоровые привычки легко войдут в вашу жизнь.",
+                "Энергия будет на высоком уровне для новых свершений.",
+                "Время отказаться от вредных привычек навсегда.",
+                "Ментальное здоровье станет приоритетом в вашей жизни.",
+                "Профилактические меры предотвратят возможные проблемы.",
+                "Гармония тела и духа станет вашим новым состоянием.",
+                "Здоровье будет крепким благодаря вашему вниманию к себе."
+            ],
+            general: [
+                "Звёзды складываются благоприятно для вас. Доверьтесь вселенной и следуйте за своей мечтой!",
+                "Важные перемены близки. Будьте готовы принять новые возможности с открытым сердцем.",
+                "Ваша интуиция сейчас особенно сильна. Прислушивайтесь к внутреннему голосу.",
+                "Период неопределённости скоро закончится. Ясность придёт в нужный момент.",
+                "Вселенная готовит для вас приятный сюрприз. Оставайтесь позитивными и открытыми!",
+                "Судьбоносные события могут произойти в самое неожиданное время.",
+                "Ваша жизненная энергия притягивает удачу и благоприятные обстоятельства.",
+                "Время отпустить старое и впустить новое в свою жизнь.",
+                "Знаки вселенной станут более явными и понятными для вас.",
+                "Период трансформации и личностного роста начинается.",
+                "Ваши мечты станут ближе к реализации, чем когда-либо.",
+                "Вселенная поддерживает ваши начинания и стремления.",
+                "Важные решения примутся легко и естественно.",
+                "Период удачи и благоприятных стечений обстоятельств.",
+                "Ваша жизнь обретёт новый смысл и направление.",
+                "Синхроничности и совпадения будут указывать правильный путь.",
+                "Время довериться потоку жизни и плыть по течению.",
+                "Ваше присутствие в мире станет более значимым.",
+                "Период внутренней гармонии и внешнего благополучия.",
+                "Судьба готовит вам неожиданный поворот событий.",
+                "Ваша жизненная миссия станет более ясной.",
+                "Вселенная щедро одарит вас своими благами.",
+                "Период исполнения желаний и реализации планов.",
+                "Ваша жизнь наполнится новым смыслом и радостью.",
+                "Благословение вселенной сопровождает каждый ваш шаг."
+            ],
+            advice: [
+                "Сегодняшний день благоприятен для новых начинаний. Действуйте смело!",
+                "Звёзды советуют проявить терпение. Всё случится в своё время.",
+                "Обратите внимание на знаки вокруг вас. Вселенная пытается вам что-то сказать.",
+                "Доверьтесь процессу жизни. Иногда нужно просто отпустить контроль.",
+                "Ваша положительная энергия притягивает удачу. Продолжайте светить!",
+                "Практикуйте благодарность за то, что имеете. Это привлечёт ещё больше.",
+                "Прислушайтесь к советам близких. Они могут оказаться мудрыми.",
+                "Время для самоанализа и размышлений о своих истинных желаниях.",
+                "Не бойтесь просить о помощи. Поддержка придёт неожиданно.",
+                "Фокусируйтесь на настоящем моменте. Прошлое и будущее подождут.",
+                "Ваша уникальность — ваша сила. Не пытайтесь быть кем-то другим.",
+                "Прощение освободит вас от тяжёлого груза. Отпустите обиды.",
+                "Время для творчества и самовыражения. Раскройте свои таланты.",
+                "Будьте открыты новому опыту. Он обогатит вашу жизнь.",
+                "Забота о себе не эгоизм, а необходимость. Уделите себе время.",
+                "Ваши слова имеют силу. Используйте их мудро и осознанно.",
+                "Время установить здоровые границы в отношениях.",
+                "Доверяйте своему внутреннему компасу. Он не подведёт.",
+                "Маленькие шаги ведут к большим изменениям. Начните сегодня.",
+                "Ваше присутствие в мире важно. Не сомневайтесь в этом.",
+                "Время для прощения себя и принятия своих ошибок.",
+                "Радость в мелочах — ключ к счастливой жизни.",
+                "Будьте благодарны за каждый новый день и возможность.",
+                "Ваша интуиция знает ответы. Доверьтесь ей полностью.",
+                "Любовь к себе — основа всех других видов любви."
+            ]
+        };
+
+        function getTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, isBot) {
+            const chatContainer = document.getElementById('chatContainer');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            
+            if (welcomeMessage) {
+                welcomeMessage.style.display = 'none';
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isBot ? 'bot' : 'user'}`;
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">${text}</div>
+                <div class="message-time">${getTime()}</div>
+            `;
+
+            const typingIndicator = document.getElementById('typingIndicator');
+            chatContainer.insertBefore(messageDiv, typingIndicator);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showTyping() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.add('active');
+            const chatContainer = document.getElementById('chatContainer');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.remove('active');
+        }
+
+        function getPrediction(question) {
+            const lowerQuestion = question.toLowerCase();
+            
+            if (lowerQuestion.includes('любов') || lowerQuestion.includes('отношен') || lowerQuestion.includes('сердц') || lowerQuestion.includes('партнёр') || lowerQuestion.includes('роман')) {
+                return predictions.love[Math.floor(Math.random() * predictions.love.length)];
+            } else if (lowerQuestion.includes('карьер') || lowerQuestion.includes('работ') || lowerQuestion.includes('бизнес') || lowerQuestion.includes('професс') || lowerQuestion.includes('должн')) {
+                return predictions.career[Math.floor(Math.random() * predictions.career.length)];
+            } else if (lowerQuestion.includes('финанс') || lowerQuestion.includes('деньг') || lowerQuestion.includes('богат') || lowerQuestion.includes('доход') || lowerQuestion.includes('инвест')) {
+                return predictions.finance[Math.floor(Math.random() * predictions.finance.length)];
+            } else if (lowerQuestion.includes('здоров') || lowerQuestion.includes('медицин') || lowerQuestion.includes('болезн') || lowerQuestion.includes('тело') || lowerQuestion.includes('энерг')) {
+                return predictions.health[Math.floor(Math.random() * predictions.health.length)];
+            } else if (lowerQuestion.includes('совет') || lowerQuestion.includes('рекоменд') || lowerQuestion.includes('помог')) {
+                return predictions.advice[Math.floor(Math.random() * predictions.advice.length)];
+            } else {
+                return predictions.general[Math.floor(Math.random() * predictions.general.length)];
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            addMessage(message, false);
+            input.value = '';
+
+            showTyping();
+
+            setTimeout(() => {
+                hideTyping();
+                const prediction = getPrediction(message);
+                addMessage(prediction, true);
+            }, 1500 + Math.random() * 1000);
+        }
+
+        function sendQuickQuestion(question) {
+            document.getElementById('messageInput').value = question;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>
+
